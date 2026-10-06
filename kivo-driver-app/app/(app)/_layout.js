@@ -62,9 +62,12 @@ export default function AppTabsLayout() {
           ),
         }}
       />
+      {/* edit-profile exists as a route but is hidden from the tab bar */}
+      <Tabs.Screen name="edit-profile" options={{ href: null }} />
     </Tabs>
   );
 }
+
 function Icon({ name, color }) {
   return (
     <View

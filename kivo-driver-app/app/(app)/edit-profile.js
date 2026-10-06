@@ -20,7 +20,8 @@ import { theme } from "../../theme/colors";
 
 export default function EditProfileScreen() {
   const router = useRouter();
-  const [fullName, setFullName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [secondName, setSecondName] = useState("");
   const [photoUrl, setPhotoUrl] = useState(null);
   const [newPhoto, setNewPhoto] = useState(null);
   const [userId, setUserId] = useState(null);
@@ -39,7 +40,9 @@ export default function EditProfileScreen() {
         .select("full_name, profile_photo_url")
         .eq("user_id", user.id)
         .maybeSingle();
-      setFullName(p?.full_name || "");
+      const parts = (p?.full_name || "").trim().split(/\s+/);
+      setFirstName(parts[0] || "");
+      setSecondName(parts.slice(1).join(" ") || "");
       setPhotoUrl(p?.profile_photo_url || null);
       setLoading(false);
     })();
@@ -80,17 +83,17 @@ export default function EditProfileScreen() {
   };
 
   const save = async () => {
-    if (!fullName.trim()) {
-      Alert.alert("Name required", "Please enter your name.");
+    if (!firstName.trim()) {
+      Alert.alert("Name required", "Please enter at least your first name.");
       return;
     }
     setSaving(true);
     try {
-      const updates = { full_name: fullName.trim() };
-      if (newPhoto) {
-        const url = await uploadPhoto(newPhoto);
-        updates.profile_photo_url = url;
-      }
+      const fullName = [firstName.trim(), secondName.trim()]
+        .filter(Boolean)
+        .join(" ");
+      const updates = { full_name: fullName };
+      if (newPhoto) updates.profile_photo_url = await uploadPhoto(newPhoto);
       const { error } = await supabase
         .from("drivers")
         .update(updates)
@@ -116,12 +119,13 @@ export default function EditProfileScreen() {
     );
 
   const displayPhoto = newPhoto || photoUrl;
-  const initials = (fullName || "?")
-    .split(" ")
-    .map((w) => w[0])
-    .join("")
-    .toUpperCase()
-    .slice(0, 2);
+  const initials =
+    [firstName, secondName]
+      .map((n) => n[0])
+      .filter(Boolean)
+      .join("")
+      .toUpperCase()
+      .slice(0, 2) || "?";
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
@@ -152,12 +156,23 @@ export default function EditProfileScreen() {
         <Text style={styles.photoHint}>Tap to change photo</Text>
 
         <View style={styles.field}>
-          <Text style={styles.label}>FULL NAME</Text>
+          <Text style={styles.label}>FIRST NAME</Text>
           <TextInput
             style={styles.input}
-            value={fullName}
-            onChangeText={setFullName}
-            placeholder="Your name"
+            value={firstName}
+            onChangeText={setFirstName}
+            placeholder="First name"
+            placeholderTextColor={theme.textFaint}
+          />
+        </View>
+
+        <View style={styles.field}>
+          <Text style={styles.label}>SECOND NAME</Text>
+          <TextInput
+            style={styles.input}
+            value={secondName}
+            onChangeText={setSecondName}
+            placeholder="Second name"
             placeholderTextColor={theme.textFaint}
           />
         </View>

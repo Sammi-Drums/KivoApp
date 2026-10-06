@@ -6,3 +6,4 @@ ios/
 dist/
 *.log
 .gradle/
+.vscode/

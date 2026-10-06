@@ -1,5 +1,4 @@
-@'
-node_modules/
+﻿node_modules/
 .git/
 android/
 ios/
@@ -7,4 +6,4 @@ ios/
 dist/
 *.log
 .gradle/
-'@ | Out-File -FilePath ".easignore" -Encoding utf8
+.vscode/

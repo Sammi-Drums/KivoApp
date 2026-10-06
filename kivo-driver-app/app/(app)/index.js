@@ -293,7 +293,9 @@ export default function HomeScreen() {
     );
   }
 
-  const firstName = driver?.full_name?.split(" ")[0] || "Driver";
+  const nameParts = (driver?.full_name || "Driver").trim().split(/\s+/);
+  const displayName =
+    nameParts.length > 1 ? nameParts.slice(1).join(" ") : nameParts[0];
   const catInfo =
     DRIVER_CATEGORIES[driver?.driver_category] || DRIVER_CATEGORIES.economy;
 
@@ -310,9 +312,11 @@ export default function HomeScreen() {
         }
       >
         <View style={styles.header}>
-          <View>
-            <Text style={styles.greeting}>Hello, {firstName}</Text>
-            <Text style={styles.subtitle}>
+          <View style={{ flex: 1, marginRight: 10 }}>
+            <Text style={styles.greeting} numberOfLines={1}>
+              Hello, {displayName}
+            </Text>
+            <Text style={styles.subtitle} numberOfLines={1}>
               {catInfo.label} · {catInfo.tagline}
             </Text>
           </View>
@@ -524,6 +528,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 20,
+    flexShrink: 0,
   },
   toggleDot: { width: 8, height: 8, borderRadius: 4 },
   toggleText: { fontSize: 13, fontWeight: "700" },
