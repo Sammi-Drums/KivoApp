@@ -1,54 +1,49 @@
 ﻿import { useEffect, useState } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
-import { View, ActivityIndicator } from 'react-native';
+import { View } from 'react-native';
+import * as SplashScreen from 'expo-splash-screen';
 import { supabase } from '../lib/supabase';
 import { theme } from '../theme/colors';
+import CustomSplash from '../components/CustomSplash';
+
+// Hold the native splash so our custom one can take over
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
   const [session, setSession] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [sessionLoading, setSessionLoading] = useState(true);
+  const [splashDone, setSplashDone] = useState(false);
   const router = useRouter();
   const segments = useSegments();
 
   useEffect(() => {
     let done = false;
-    // Safety: if getSession hangs, stop loading after 3 seconds anyway
-    const timer = setTimeout(() => { if (!done) setLoading(false); }, 3000);
-
+    const timer = setTimeout(() => { if (!done) setSessionLoading(false); }, 4000);
     supabase.auth.getSession().then(({ data: { session } }) => {
-      done = true;
-      clearTimeout(timer);
-      setSession(session);
-      setLoading(false);
-    }).catch(() => {
-      done = true;
-      clearTimeout(timer);
-      setLoading(false);
-    });
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, session) => {
-      setSession(session);
-    });
+      done = true; clearTimeout(timer); setSession(session); setSessionLoading(false);
+    }).catch(() => { done = true; clearTimeout(timer); setSessionLoading(false); });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
     return () => { subscription.unsubscribe(); clearTimeout(timer); };
   }, []);
 
+  // Hide the native splash immediately so our custom splash is visible
   useEffect(() => {
-    if (loading) return;
+    SplashScreen.hideAsync().catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (sessionLoading || !splashDone) return;
     const inAuth = segments[0] === '(auth)';
-    if (!session && !inAuth) {
-      router.replace('/(auth)/login');
-    } else if (session && inAuth) {
-      router.replace('/(app)');
-    }
-  }, [session, loading, segments]);
+    if (!session && !inAuth) router.replace('/(auth)/login');
+    else if (session && inAuth) router.replace('/(app)');
+  }, [session, sessionLoading, splashDone, segments]);
 
-  if (loading) {
-    return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: theme.bg }}>
-        <ActivityIndicator size="large" color={theme.primary} />
-      </View>
-    );
-  }
-
-  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg } }} />;
+  return (
+    <View style={{ flex: 1, backgroundColor: theme.bg }}>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg } }} />
+      {!splashDone && (
+        <CustomSplash minDurationMs={4000} onDone={() => setSplashDone(true)} />
+      )}
+    </View>
+  );
 }

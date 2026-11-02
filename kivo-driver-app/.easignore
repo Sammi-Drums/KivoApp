@@ -1,9 +1,9 @@
-﻿node_modules/
-.git/
-android/
-ios/
-.expo/
-dist/
+node_modules
+android
+ios
+.expo
+dist
+.gradle
 *.log
-.gradle/
-.vscode/
+.vscode
+.git

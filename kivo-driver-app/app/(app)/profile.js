@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState, useCallback } from "react";
 import {
   View,
   Text,
@@ -7,44 +7,51 @@ import {
   TouchableOpacity,
   Alert,
   ActivityIndicator,
+  Image,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useRouter, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "../../lib/supabase";
 import { theme } from "../../theme/colors";
 import { DRIVER_CATEGORIES } from "../../lib/tiers";
 
 export default function ProfileScreen() {
+  const router = useRouter();
   const [driver, setDriver] = useState(null);
   const [vehicle, setVehicle] = useState(null);
   const [balance, setBalance] = useState(0);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    async function load() {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) return;
-      const { data: d } = await supabase
-        .from("drivers")
-        .select(
-          "full_name, phone_number, email, driver_category, driver_license_no, rating_average, rating_count, city:cities(city_name), vehicles(vehicle_type, plate_number, brand, model, color)",
-        )
-        .eq("user_id", user.id)
-        .maybeSingle();
-      setDriver(d);
-      setVehicle(d?.vehicles?.[0] || null);
-      const { data: w } = await supabase
-        .from("wallets")
-        .select("balance")
-        .eq("user_id", user.id)
-        .maybeSingle();
-      setBalance(w?.balance || 0);
-      setLoading(false);
-    }
-    load();
+  const load = useCallback(async () => {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return;
+    const { data: d } = await supabase
+      .from("drivers")
+      .select(
+        "full_name, phone_number, email, driver_category, driver_license_no, profile_photo_url, rating_average, rating_count, city:cities(city_name), vehicles(vehicle_type, plate_number, brand, model, color)",
+      )
+      .eq("user_id", user.id)
+      .maybeSingle();
+    setDriver(d);
+    setVehicle(d?.vehicles?.[0] || null);
+    const { data: w } = await supabase
+      .from("wallets")
+      .select("balance")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    setBalance(w?.balance || 0);
+    setLoading(false);
   }, []);
+
+  // Reload whenever the screen is focused (so edits show immediately)
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
 
   const handleLogout = () => {
     Alert.alert("Sign out?", "You will need to sign in again.", [
@@ -81,9 +88,16 @@ export default function ProfileScreen() {
         <Text style={styles.title}>Profile</Text>
 
         <View style={styles.card}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{initials}</Text>
-          </View>
+          {driver.profile_photo_url ? (
+            <Image
+              source={{ uri: driver.profile_photo_url }}
+              style={styles.avatar}
+            />
+          ) : (
+            <View style={styles.avatar}>
+              <Text style={styles.avatarText}>{initials}</Text>
+            </View>
+          )}
           <Text style={styles.name}>{driver.full_name}</Text>
           <Text style={styles.email}>{driver.email}</Text>
           <View style={styles.catBadge}>
@@ -151,6 +165,15 @@ export default function ProfileScreen() {
             )}
           </View>
         )}
+
+        {/* Edit Profile button */}
+        <TouchableOpacity
+          style={styles.editBtn}
+          onPress={() => router.push("/(app)/edit-profile")}
+        >
+          <Ionicons name="create-outline" size={18} color={theme.primary} />
+          <Text style={styles.editText}>Edit Profile</Text>
+        </TouchableOpacity>
 
         <TouchableOpacity style={styles.signOut} onPress={handleLogout}>
           <Ionicons name="log-out-outline" size={18} color={theme.danger} />
@@ -268,6 +291,19 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   rowValue: { fontSize: 15, color: theme.text, marginTop: 2 },
+  editBtn: {
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: theme.primaryFaint,
+    borderWidth: 1,
+    borderColor: theme.primaryBorder,
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 12,
+  },
+  editText: { color: theme.primary, fontSize: 15, fontWeight: "700" },
   signOut: {
     flexDirection: "row",
     justifyContent: "center",

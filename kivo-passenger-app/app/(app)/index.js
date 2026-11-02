@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useState, useCallback } from "react";
 import {
   View,
   Text,
@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   RefreshControl,
   ActivityIndicator,
+  Image,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useFocusEffect } from "expo-router";
@@ -106,9 +107,7 @@ export default function HomeScreen() {
             <Text style={styles.greeting}>Hello, {name}</Text>
             <Text style={styles.subtitle}>Where are you going today?</Text>
           </View>
-          <View style={styles.logo}>
-            <Text style={styles.logoText}>KR</Text>
-          </View>
+          <Image source={require("../../assets/logo.png")} style={styles.logo} resizeMode="contain" />
         </View>
 
         {/* Big book CTA */}
@@ -208,14 +207,9 @@ const styles = StyleSheet.create({
   greeting: { fontSize: 26, fontWeight: "800", color: theme.text },
   subtitle: { fontSize: 14, color: theme.textMuted, marginTop: 4 },
   logo: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    backgroundColor: theme.primary,
-    justifyContent: "center",
-    alignItems: "center",
+    width: 84,
+    height: 36,
   },
-  logoText: { color: "#000", fontWeight: "800", fontSize: 15 },
   bookCta: {
     flexDirection: "row",
     alignItems: "center",

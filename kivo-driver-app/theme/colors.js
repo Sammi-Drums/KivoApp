@@ -1,8 +1,8 @@
 export const theme = {
-  bg: '#0D1829',
-  surface: '#152133',
+  bg: '#000000',            // pure black background (was #0D1829)
+  surface: '#152133',       // cards — UNCHANGED (original dark navy)
   surface2: '#1B2942',
-  border: 'rgba(255,255,255,0.065)',
+  border: 'rgba(255,255,255,0.08)',
   borderStrong: 'rgba(255,255,255,0.12)',
   divider: 'rgba(255,255,255,0.05)',
   text: '#EDF2FF',
