@@ -32,7 +32,8 @@
         {
           "locationAlwaysAndWhenInUsePermission": "Kivo Driver uses your location to broadcast your position during trips."
         }
-      ]
+      ],
+      "expo-video"
     ],
     "extra": {
       "eas": {

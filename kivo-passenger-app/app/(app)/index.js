@@ -107,7 +107,7 @@ export default function HomeScreen() {
             <Text style={styles.greeting}>Hello, {name}</Text>
             <Text style={styles.subtitle}>Where are you going today?</Text>
           </View>
-          <Image source={require("../../assets/logo.png")} style={styles.logo} resizeMode="contain" />
+          {/* <Image source={require("../../assets/logo.png")} style={styles.logo} resizeMode="contain" /> */}
         </View>
 
         {/* Big book CTA */}

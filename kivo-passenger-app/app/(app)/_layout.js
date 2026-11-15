@@ -1,15 +1,20 @@
+// app/(app)/_layout.js — the tab layout for authenticated users
+// Adds AppHeader (logo top-left + hamburger top-right) to every tab screen.
+
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { theme } from "../../theme/colors";
+import AppHeader from "../../components/AppHeader";
 
 export default function AppTabsLayout() {
   const insets = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={{
-        headerShown: false,
+        // Custom header on every tab — gives us logo + hamburger across the app
+        header: () => <AppHeader />,
         tabBarActiveTintColor: theme.primary,
         tabBarInactiveTintColor: theme.textMuted,
         tabBarStyle: {
