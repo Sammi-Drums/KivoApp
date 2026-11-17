@@ -1,7 +1,6 @@
 // components/AppHeader.js
-// Shared header component for passenger + driver apps.
-// Logo on the top-left, hamburger menu on the top-right.
-// Menu items can be customized per app via the menuItems prop.
+// Black top bar matching the app body, white hamburger icon.
+// Drawer respects safe-area insets so it doesn't extend into the system gesture strip.
 
 import React, { useState } from 'react';
 import {
@@ -12,15 +11,15 @@ import {
   Text,
   StyleSheet,
   Alert,
-  Platform,
   StatusBar,
   ScrollView,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { supabase } from '../lib/supabase';
 
-// Default menu for passenger app. Driver app can pass its own.
+// Default menu for passenger. Pass `menuItems` prop in driver app to customize.
 const DEFAULT_MENU = [
   { icon: 'person-outline', label: 'Edit Profile', to: '/(app)/edit-profile' },
   { icon: 'information-circle-outline', label: 'About Kivo', showAbout: true },
@@ -29,6 +28,7 @@ const DEFAULT_MENU = [
 ];
 
 export default function AppHeader({ menuItems = DEFAULT_MENU }) {
+  const insets = useSafeAreaInsets();
   const [menuOpen, setMenuOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
 
@@ -42,7 +42,6 @@ export default function AppHeader({ menuItems = DEFAULT_MENU }) {
       } catch (e) {}
       router.replace('/(auth)/login');
     } else if (item.showAbout) {
-      // small delay so menu closes smoothly before about pops
       setTimeout(() => setAboutOpen(true), 180);
     } else if (item.showRate) {
       Alert.alert(
@@ -56,8 +55,10 @@ export default function AppHeader({ menuItems = DEFAULT_MENU }) {
 
   return (
     <>
-      {/* Top header bar with logo (left) and hamburger (right) */}
-      <View style={styles.headerWrap}>
+      <StatusBar backgroundColor="#000" barStyle="light-content" />
+
+      {/* Top header bar — now BLACK with WHITE hamburger */}
+      <View style={[styles.headerWrap, { paddingTop: insets.top }]}>
         <View style={styles.header}>
           <Image
             source={require('../assets/logo.png')}
@@ -69,12 +70,12 @@ export default function AppHeader({ menuItems = DEFAULT_MENU }) {
             style={styles.menuBtn}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
-            <Ionicons name="menu" size={30} color="#1a3a6b" />
+            <Ionicons name="menu" size={30} color="#fff" />
           </TouchableOpacity>
         </View>
       </View>
 
-      {/* Hamburger drawer */}
+      {/* Hamburger drawer — now respects safe-area insets so it doesn't overshoot */}
       <Modal
         visible={menuOpen}
         transparent
@@ -86,7 +87,15 @@ export default function AppHeader({ menuItems = DEFAULT_MENU }) {
           activeOpacity={1}
           onPress={closeMenu}
         >
-          <View style={styles.drawer}>
+          <View
+            style={[
+              styles.drawer,
+              {
+                paddingTop: insets.top + 10,
+                paddingBottom: insets.bottom + 10,
+              },
+            ]}
+          >
             <View style={styles.drawerHeader}>
               <Text style={styles.drawerTitle}>Menu</Text>
               <TouchableOpacity onPress={closeMenu} hitSlop={10}>
@@ -163,9 +172,7 @@ export default function AppHeader({ menuItems = DEFAULT_MENU }) {
 
 const styles = StyleSheet.create({
   headerWrap: {
-    backgroundColor: '#fff',
-    paddingTop:
-      Platform.OS === 'android' ? StatusBar.currentHeight || 24 : 44,
+    backgroundColor: '#000', // BLACK — matches app body
   },
   header: {
     flexDirection: 'row',
@@ -174,7 +181,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: '#eee',
+    borderBottomColor: '#1a1a1a', // subtle dark divider, barely visible
+    backgroundColor: '#000',
   },
   logo: {
     width: 110,
@@ -194,8 +202,6 @@ const styles = StyleSheet.create({
     bottom: 0,
     width: '78%',
     backgroundColor: '#fff',
-    paddingTop: Platform.OS === 'android' ? 40 : 55,
-    paddingBottom: 20,
   },
   drawerHeader: {
     flexDirection: 'row',
@@ -227,7 +233,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: 12,
     color: '#aaa',
-    paddingVertical: 10,
+    paddingTop: 10,
     borderTopWidth: 1,
     borderTopColor: '#eee',
   },

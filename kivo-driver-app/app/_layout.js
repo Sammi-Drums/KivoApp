@@ -1,3 +1,6 @@
+// app/_layout.js — DRIVER app root layout
+// Same approval routing as before, PLUS CustomSplash overlay and expo-splash-screen hand-off.
+
 import {
   useEffect,
   useState,
@@ -6,10 +9,15 @@ import {
   useCallback,
 } from "react";
 import { Stack, useRouter, useSegments } from "expo-router";
-import { View, ActivityIndicator } from "react-native";
+import { View } from "react-native";
+import * as SplashScreen from "expo-splash-screen";
 import { supabase } from "../lib/supabase";
 import { registerForPushNotifications } from "../lib/notifications";
 import { theme } from "../theme/colors";
+import CustomSplash from "../components/CustomSplash";
+
+// Hold the native Expo splash so our custom MP4 splash can take over
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 const ApprovalContext = createContext(null);
 export function useApproval() {
@@ -22,6 +30,7 @@ export default function RootLayout() {
   const [hasDriverRecord, setHasDriverRecord] = useState(null);
   const [driverId, setDriverId] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [splashDone, setSplashDone] = useState(false);
   const router = useRouter();
   const segments = useSegments();
 
@@ -67,6 +76,11 @@ export default function RootLayout() {
     return () => subscription.unsubscribe();
   }, [checkApproval]);
 
+  // Hide the native Expo splash immediately so our custom splash video is visible
+  useEffect(() => {
+    SplashScreen.hideAsync().catch(() => {});
+  }, []);
+
   // Register for push notifications once we have an approved driver
   useEffect(() => {
     if (driverId && approvalStatus === "approved") {
@@ -96,9 +110,9 @@ export default function RootLayout() {
     return () => supabase.removeChannel(channel);
   }, [driverId]);
 
-  // 3-state routing
+  // 3-state routing — wait until BOTH session has loaded AND splash is done
   useEffect(() => {
-    if (loading) return;
+    if (loading || !splashDone) return;
     const inAuth = segments[0] === "(auth)";
     const inPending = segments[0] === "(pending)";
     const inApp = segments[0] === "(app)";
@@ -119,31 +133,32 @@ export default function RootLayout() {
       if (!inPending) router.replace("/(pending)");
       return;
     }
-  }, [session, hasDriverRecord, approvalStatus, loading, segments]);
-
-  if (loading) {
-    return (
-      <View
-        style={{
-          flex: 1,
-          justifyContent: "center",
-          alignItems: "center",
-          backgroundColor: theme.bg,
-        }}
-      >
-        <ActivityIndicator size="large" color={theme.primary} />
-      </View>
-    );
-  }
+  }, [
+    session,
+    hasDriverRecord,
+    approvalStatus,
+    loading,
+    splashDone,
+    segments,
+  ]);
 
   return (
     <ApprovalContext.Provider value={{ approvalStatus, refreshApproval }}>
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: theme.bg },
-        }}
-      />
+      <View style={{ flex: 1, backgroundColor: theme.bg }}>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: theme.bg },
+          }}
+        />
+        {/* Custom splash overlay — plays MP4 for 5s minimum, then fades to app */}
+        {!splashDone && (
+          <CustomSplash
+            minDurationMs={5000}
+            onDone={() => setSplashDone(true)}
+          />
+        )}
+      </View>
     </ApprovalContext.Provider>
   );
 }
