@@ -13,10 +13,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "../../lib/supabase";
+import { useTranslation } from "../../lib/i18n";
 import { theme } from "../../theme/colors";
 
 export default function ProfileScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -41,7 +43,6 @@ export default function ProfileScreen() {
     setLoading(false);
   }, []);
 
-  // Reload whenever the screen is focused (so edits show immediately)
   useFocusEffect(
     useCallback(() => {
       load();
@@ -49,10 +50,10 @@ export default function ProfileScreen() {
   );
 
   const handleLogout = () => {
-    Alert.alert("Sign out?", "You will need to sign in again.", [
-      { text: "Cancel", style: "cancel" },
+    Alert.alert(t("profile.signOutTitle"), t("profile.signOutMsg"), [
+      { text: t("common.cancel"), style: "cancel" },
       {
-        text: "Sign out",
+        text: t("profile.signOutConfirm"),
         style: "destructive",
         onPress: () => supabase.auth.signOut(),
       },
@@ -76,15 +77,15 @@ export default function ProfileScreen() {
     .toUpperCase()
     .slice(0, 2);
   const payLabel = {
-    cash: "💵 Cash",
-    mobile_money: "📱 Mobile Money",
-    card: "💳 Card",
+    cash: t("profile.paymentCash"),
+    mobile_money: t("profile.paymentMobileMoney"),
+    card: t("profile.paymentCard"),
   };
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <ScrollView contentContainerStyle={styles.scroll}>
-        <Text style={styles.title}>Profile</Text>
+        <Text style={styles.title}>{t("profile.title")}</Text>
 
         <View style={styles.card}>
           {profile.profile_photo_url ? (
@@ -102,7 +103,7 @@ export default function ProfileScreen() {
         </View>
 
         <View style={styles.walletCard}>
-          <Text style={styles.walletLabel}>WALLET BALANCE</Text>
+          <Text style={styles.walletLabel}>{t("profile.walletBalance")}</Text>
           <Text style={styles.walletAmount}>
             {Number(profile.balance).toLocaleString()}{" "}
             <Text style={styles.walletCurrency}>FCFA</Text>
@@ -112,29 +113,28 @@ export default function ProfileScreen() {
         <View style={styles.section}>
           <Row
             icon="call-outline"
-            label="Phone"
+            label={t("profile.phoneLabel")}
             value={profile.user?.phone_number || "—"}
           />
           <Row
             icon="card-outline"
-            label="Payment"
-            value={payLabel[profile.preferred_payment_method] || "Cash"}
+            label={t("profile.paymentLabel")}
+            value={payLabel[profile.preferred_payment_method] || payLabel.cash}
             last
           />
         </View>
 
-        {/* Edit Profile button */}
         <TouchableOpacity
           style={styles.editBtn}
           onPress={() => router.push("/(app)/edit-profile")}
         >
           <Ionicons name="create-outline" size={18} color={theme.primary} />
-          <Text style={styles.editText}>Edit Profile</Text>
+          <Text style={styles.editText}>{t("profile.editProfileBtn")}</Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.signOut} onPress={handleLogout}>
           <Ionicons name="log-out-outline" size={18} color={theme.danger} />
-          <Text style={styles.signOutText}>Sign Out</Text>
+          <Text style={styles.signOutText}>{t("profile.signOutBtn")}</Text>
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>

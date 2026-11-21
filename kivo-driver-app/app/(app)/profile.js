@@ -13,11 +13,13 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "../../lib/supabase";
+import { useTranslation } from "../../lib/i18n";
 import { theme } from "../../theme/colors";
 import { DRIVER_CATEGORIES } from "../../lib/tiers";
 
 export default function ProfileScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
   const [driver, setDriver] = useState(null);
   const [vehicle, setVehicle] = useState(null);
   const [balance, setBalance] = useState(0);
@@ -46,7 +48,6 @@ export default function ProfileScreen() {
     setLoading(false);
   }, []);
 
-  // Reload whenever the screen is focused (so edits show immediately)
   useFocusEffect(
     useCallback(() => {
       load();
@@ -54,10 +55,10 @@ export default function ProfileScreen() {
   );
 
   const handleLogout = () => {
-    Alert.alert("Sign out?", "You will need to sign in again.", [
-      { text: "Cancel", style: "cancel" },
+    Alert.alert(t("profile.signOutTitle"), t("profile.signOutMsg"), [
+      { text: t("common.cancel"), style: "cancel" },
       {
-        text: "Sign out",
+        text: t("profile.signOutConfirm"),
         style: "destructive",
         onPress: () => supabase.auth.signOut(),
       },
@@ -80,12 +81,14 @@ export default function ProfileScreen() {
     .join("")
     .toUpperCase()
     .slice(0, 2);
-  const catLabel = DRIVER_CATEGORIES[driver.driver_category]?.label || "Driver";
+  const catLabel =
+    DRIVER_CATEGORIES[driver.driver_category]?.label ||
+    t("driver.driverBadgeDefault");
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <ScrollView contentContainerStyle={styles.scroll}>
-        <Text style={styles.title}>Profile</Text>
+        <Text style={styles.title}>{t("profile.title")}</Text>
 
         <View style={styles.card}>
           {driver.profile_photo_url ? (
@@ -110,15 +113,19 @@ export default function ProfileScreen() {
                 {Number(driver.rating_average).toFixed(1)}
               </Text>
               <Text style={styles.ratingCount}>
-                ({driver.rating_count} rating
-                {driver.rating_count !== 1 ? "s" : ""})
+                {t(
+                  driver.rating_count === 1
+                    ? "driver.ratingCount"
+                    : "driver.ratingCountPlural",
+                  { count: driver.rating_count },
+                )}
               </Text>
             </View>
           )}
         </View>
 
         <View style={styles.walletCard}>
-          <Text style={styles.walletLabel}>WALLET BALANCE</Text>
+          <Text style={styles.walletLabel}>{t("profile.walletBalance")}</Text>
           <Text style={styles.walletAmount}>
             {Number(balance).toLocaleString()}{" "}
             <Text style={styles.walletCurrency}>FCFA</Text>
@@ -126,15 +133,19 @@ export default function ProfileScreen() {
         </View>
 
         <View style={styles.section}>
-          <Row icon="call-outline" label="Phone" value={driver.phone_number} />
+          <Row
+            icon="call-outline"
+            label={t("profile.phoneLabel")}
+            value={driver.phone_number}
+          />
           <Row
             icon="location-outline"
-            label="City"
+            label={t("driver.cityLabel")}
             value={driver.city?.city_name}
           />
           <Row
             icon="card-outline"
-            label="License"
+            label={t("driver.licenseRowLabel")}
             value={driver.driver_license_no}
             last
           />
@@ -144,7 +155,7 @@ export default function ProfileScreen() {
           <View style={styles.section}>
             <Row
               icon="car-outline"
-              label="Vehicle"
+              label={t("driver.vehicleLabel")}
               value={
                 [vehicle.brand, vehicle.model].filter(Boolean).join(" ") ||
                 vehicle.vehicle_type
@@ -152,13 +163,13 @@ export default function ProfileScreen() {
             />
             <Row
               icon="pricetag-outline"
-              label="Plate"
+              label={t("driver.plateRowLabel")}
               value={vehicle.plate_number}
             />
             {vehicle.color && (
               <Row
                 icon="color-palette-outline"
-                label="Color"
+                label={t("driver.colorLabel")}
                 value={vehicle.color}
                 last
               />
@@ -166,18 +177,17 @@ export default function ProfileScreen() {
           </View>
         )}
 
-        {/* Edit Profile button */}
         <TouchableOpacity
           style={styles.editBtn}
           onPress={() => router.push("/(app)/edit-profile")}
         >
           <Ionicons name="create-outline" size={18} color={theme.primary} />
-          <Text style={styles.editText}>Edit Profile</Text>
+          <Text style={styles.editText}>{t("profile.editProfileBtn")}</Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.signOut} onPress={handleLogout}>
           <Ionicons name="log-out-outline" size={18} color={theme.danger} />
-          <Text style={styles.signOutText}>Sign Out</Text>
+          <Text style={styles.signOutText}>{t("profile.signOutBtn")}</Text>
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>

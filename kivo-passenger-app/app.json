@@ -23,7 +23,7 @@
       "package": "com.kivorides.passenger",
       "config": {
         "googleMaps": {
-          "apiKey": "AIzaSyAOcmLYC_PMOR3JI5OOotjzAZMvNCUhf7k"
+          "apiKey": ""
         }
       },
       "versionCode": 1,

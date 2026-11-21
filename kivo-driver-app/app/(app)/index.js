@@ -13,6 +13,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "../../lib/supabase";
+import { useTranslation } from "../../lib/i18n";
 import { theme } from "../../theme/colors";
 import {
   startLocationBroadcast,
@@ -26,7 +27,6 @@ import {
 
 const NEARBY_KM = 5;
 
-// Distance in km between two lat/lon points
 function kmBetween(lat1, lon1, lat2, lon2) {
   const R = 6371,
     toRad = (d) => (d * Math.PI) / 180;
@@ -38,8 +38,6 @@ function kmBetween(lat1, lon1, lat2, lon2) {
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-// Keep only rides within NEARBY_KM of the driver's location.
-// Trips without pickup coords are shown (backward compatibility).
 function filterNearby(trips, driverLat, driverLon) {
   if (!driverLat || !driverLon) return trips;
   return (trips || []).filter((t) => {
@@ -53,6 +51,7 @@ function filterNearby(trips, driverLat, driverLon) {
 
 export default function HomeScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
   const [driver, setDriver] = useState(null);
   const [isOnline, setIsOnline] = useState(false);
   const [availableTrips, setAvailableTrips] = useState([]);
@@ -83,7 +82,6 @@ export default function HomeScreen() {
 
     const online = d.is_online || false;
     setIsOnline(online);
-    // If online, make sure we're broadcasting location (for nearby matching)
     if (online) startLocationBroadcast(d.id);
 
     const accepted = getAcceptedTiers(d.driver_category || "economy");
@@ -96,7 +94,6 @@ export default function HomeScreen() {
       .maybeSingle();
     setOngoing(og);
 
-    // Only fetch available rides if the driver is ONLINE
     if (online) {
       const { data: trips } = await supabase
         .from("trips")
@@ -128,7 +125,7 @@ export default function HomeScreen() {
         now.getDate(),
       );
       const startWeek = new Date(now.getTime() - 7 * 864e5);
-      const t = completed
+      const tod = completed
         .filter((x) => new Date(x.created_at) >= startDay)
         .reduce((s, x) => s + Number(x.fare || 0), 0);
       const w = completed
@@ -136,7 +133,7 @@ export default function HomeScreen() {
         .reduce((s, x) => s + Number(x.fare || 0), 0);
       const tot = completed.reduce((s, x) => s + Number(x.fare || 0), 0);
       setEarnings({
-        today: Math.round(t * 0.85),
+        today: Math.round(tod * 0.85),
         week: Math.round(w * 0.85),
         total: Math.round(tot * 0.85),
       });
@@ -151,7 +148,6 @@ export default function HomeScreen() {
     }, [load]),
   );
 
-  // Real-time: new requests — only when online, matching category, and nearby
   useEffect(() => {
     if (!driver?.driver_category || !isOnline) return;
     const accepted = getAcceptedTiers(driver.driver_category);
@@ -168,7 +164,6 @@ export default function HomeScreen() {
         async (payload) => {
           const nt = payload.new;
           if (!accepted.includes(nt.ride_tier)) return;
-          // Nearby check
           if (nt.pickup_latitude && driver.current_latitude) {
             const dist = kmBetween(
               driver.current_latitude,
@@ -221,7 +216,7 @@ export default function HomeScreen() {
       .eq("id", driver.id);
     if (next) {
       await startLocationBroadcast(driver.id);
-      await load(); // refresh to pull nearby rides
+      await load();
     } else {
       stopLocationBroadcast();
       setAvailableTrips([]);
@@ -233,19 +228,24 @@ export default function HomeScreen() {
     load();
   };
 
+  const translateStatus = (s) => t(`trip.status.${s}`, s);
+
   const handleAccept = (trip) => {
     if (!driver) return;
     if (ongoing) {
-      Alert.alert("Trip in progress", "Complete your current trip first.");
+      Alert.alert(
+        t("driver.tripInProgressTitle"),
+        t("driver.tripInProgressMsg"),
+      );
       return;
     }
     Alert.alert(
-      "Accept this trip?",
+      t("driver.acceptThisTripTitle"),
       `${TIER_LABELS[trip.ride_tier] || trip.ride_tier}\n${trip.pickup_location} → ${trip.dropoff_location}\n${Number(trip.fare).toLocaleString()} FCFA`,
       [
-        { text: "Cancel", style: "cancel" },
+        { text: t("common.cancel"), style: "cancel" },
         {
-          text: "Accept",
+          text: t("driver.accept"),
           onPress: async () => {
             setAccepting(trip.id);
             const { data: updated, error } = await supabase
@@ -261,14 +261,11 @@ export default function HomeScreen() {
               .select();
             setAccepting(null);
             if (error) {
-              Alert.alert("Failed", error.message);
+              Alert.alert(t("driver.failed"), error.message);
               return;
             }
             if (!updated || updated.length === 0) {
-              Alert.alert(
-                "Too late",
-                "Another driver already accepted this ride.",
-              );
+              Alert.alert(t("driver.tooLate"), t("driver.tooLateMsg"));
               load();
               return;
             }
@@ -281,7 +278,7 @@ export default function HomeScreen() {
   };
 
   const handleReject = (trip) =>
-    setAvailableTrips((prev) => prev.filter((t) => t.id !== trip.id));
+    setAvailableTrips((prev) => prev.filter((x) => x.id !== trip.id));
 
   if (loading) {
     return (
@@ -314,13 +311,12 @@ export default function HomeScreen() {
         <View style={styles.header}>
           <View style={{ flex: 1, marginRight: 10 }}>
             <Text style={styles.greeting} numberOfLines={1}>
-              Hello, {displayName}
+              {t("home.helloName", { name: displayName })}
             </Text>
             <Text style={styles.subtitle} numberOfLines={1}>
               {catInfo.label} · {catInfo.tagline}
             </Text>
           </View>
-          {/* Online/Offline toggle */}
           <TouchableOpacity
             onPress={toggleOnline}
             style={[
@@ -347,19 +343,19 @@ export default function HomeScreen() {
                 { color: isOnline ? theme.primary : theme.danger },
               ]}
             >
-              {isOnline ? "Online" : "Offline"}
+              {isOnline ? t("driver.online") : t("driver.offline")}
             </Text>
           </TouchableOpacity>
         </View>
 
         <View style={styles.earningsCard}>
-          <Text style={styles.earningsLabel}>YOUR EARNINGS</Text>
+          <Text style={styles.earningsLabel}>{t("driver.yourEarnings")}</Text>
           <View style={styles.earningsRow}>
-            <Earn label="Today" value={earnings.today} />
+            <Earn label={t("driver.today")} value={earnings.today} />
             <View style={styles.divider} />
-            <Earn label="This week" value={earnings.week} />
+            <Earn label={t("driver.thisWeek")} value={earnings.week} />
             <View style={styles.divider} />
-            <Earn label="Total" value={earnings.total} />
+            <Earn label={t("driver.total")} value={earnings.total} />
           </View>
         </View>
 
@@ -374,7 +370,9 @@ export default function HomeScreen() {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.ongoingLabel}>
-                ACTIVE TRIP · {ongoing.trip_status.toUpperCase()}
+                {t("driver.activeTripStatus", {
+                  status: translateStatus(ongoing.trip_status).toUpperCase(),
+                })}
               </Text>
               <Text style={styles.ongoingRoute}>
                 {ongoing.pickup_location} → {ongoing.dropoff_location}
@@ -392,7 +390,7 @@ export default function HomeScreen() {
         )}
 
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Available Rides</Text>
+          <Text style={styles.sectionTitle}>{t("driver.availableRides")}</Text>
           <View style={[styles.countBadge, pulse && styles.countPulse]}>
             <Text style={styles.count}>{availableTrips.length}</Text>
           </View>
@@ -403,19 +401,17 @@ export default function HomeScreen() {
             <View style={styles.emptyIcon}>
               <Ionicons name="power" size={26} color={theme.danger} />
             </View>
-            <Text style={styles.emptyTitle}>You're offline</Text>
-            <Text style={styles.emptySub}>
-              Tap "Offline" above to go online and receive nearby rides
-            </Text>
+            <Text style={styles.emptyTitle}>{t("driver.offlineTitle")}</Text>
+            <Text style={styles.emptySub}>{t("driver.offlineSub")}</Text>
           </View>
         ) : availableTrips.length === 0 ? (
           <View style={styles.empty}>
             <View style={styles.emptyIcon}>
               <Ionicons name="wifi" size={26} color={theme.primary} />
             </View>
-            <Text style={styles.emptyTitle}>Waiting for ride requests…</Text>
+            <Text style={styles.emptyTitle}>{t("driver.waitingTitle")}</Text>
             <Text style={styles.emptySub}>
-              You'll see rides within {NEARBY_KM} km matching your category
+              {t("driver.waitingSub", { km: NEARBY_KM })}
             </Text>
           </View>
         ) : (
@@ -457,7 +453,7 @@ export default function HomeScreen() {
               </View>
               <View style={styles.tripMeta}>
                 <Text style={styles.metaText}>
-                  {trip.passenger?.full_name || "Passenger"}
+                  {trip.passenger?.full_name || t("driver.passengerDefault")}
                 </Text>
                 {trip.distance_km && (
                   <Text style={styles.metaText}>{trip.distance_km} km</Text>
@@ -470,7 +466,7 @@ export default function HomeScreen() {
                   disabled={accepting === trip.id}
                 >
                   <Ionicons name="close" size={18} color={theme.danger} />
-                  <Text style={styles.rejectText}>Reject</Text>
+                  <Text style={styles.rejectText}>{t("driver.reject")}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[
@@ -485,7 +481,9 @@ export default function HomeScreen() {
                   ) : (
                     <>
                       <Ionicons name="checkmark" size={18} color="#000" />
-                      <Text style={styles.acceptText}>Accept</Text>
+                      <Text style={styles.acceptText}>
+                        {t("driver.accept")}
+                      </Text>
                     </>
                   )}
                 </TouchableOpacity>

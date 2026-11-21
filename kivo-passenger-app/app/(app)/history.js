@@ -12,30 +12,21 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "../../lib/supabase";
+import { useTranslation } from "../../lib/i18n";
 import { theme } from "../../theme/colors";
 import RatingModal from "../../components/RatingModal";
 
-const STATUS = {
-  requested: {
-    label: "Requested",
-    color: theme.warn,
-    icon: "hourglass-outline",
-  },
-  accepted: { label: "Accepted", color: theme.info, icon: "checkmark-outline" },
-  ongoing: { label: "Ongoing", color: theme.info, icon: "car-outline" },
-  completed: {
-    label: "Completed",
-    color: theme.primary,
-    icon: "checkmark-circle-outline",
-  },
-  cancelled: {
-    label: "Cancelled",
-    color: theme.danger,
-    icon: "close-circle-outline",
-  },
-};
-
 export default function HistoryScreen() {
+  const { t } = useTranslation();
+
+  const STATUS_META = {
+    requested: { color: theme.warn, icon: "hourglass-outline" },
+    accepted: { color: theme.info, icon: "checkmark-outline" },
+    ongoing: { color: theme.info, icon: "car-outline" },
+    completed: { color: theme.primary, icon: "checkmark-circle-outline" },
+    cancelled: { color: theme.danger, icon: "close-circle-outline" },
+  };
+
   const [trips, setTrips] = useState([]);
   const [passengerId, setPassengerId] = useState(null);
   const [ratedTripIds, setRatedTripIds] = useState(new Set());
@@ -61,8 +52,6 @@ export default function HistoryScreen() {
         .eq("passenger_id", passenger.id)
         .order("created_at", { ascending: false });
       setTrips(data || []);
-
-      // Which trips are already rated?
       const { data: rated } = await supabase
         .from("ratings")
         .select("trip_id")
@@ -105,9 +94,11 @@ export default function HistoryScreen() {
           />
         }
       >
-        <Text style={styles.title}>Trip History</Text>
+        <Text style={styles.title}>{t("trip.tripHistory")}</Text>
         <Text style={styles.subtitle}>
-          {trips.length} trip{trips.length !== 1 ? "s" : ""} · Pull to refresh
+          {t(trips.length === 1 ? "trip.tripsCount" : "trip.tripsCountPlural", {
+            count: trips.length,
+          })}
         </Text>
 
         {trips.length === 0 ? (
@@ -115,12 +106,16 @@ export default function HistoryScreen() {
             <View style={styles.emptyIcon}>
               <Ionicons name="time-outline" size={40} color={theme.textMuted} />
             </View>
-            <Text style={styles.emptyTitle}>No trips yet</Text>
-            <Text style={styles.emptySub}>Your rides will appear here</Text>
+            <Text style={styles.emptyTitle}>{t("trip.noTripsYet")}</Text>
+            <Text style={styles.emptySub}>{t("trip.ridesAppearHere")}</Text>
           </View>
         ) : (
           trips.map((trip) => {
-            const s = STATUS[trip.trip_status] || STATUS.requested;
+            const meta = STATUS_META[trip.trip_status] || STATUS_META.requested;
+            const statusLabel = t(
+              `trip.status.${trip.trip_status}`,
+              trip.trip_status,
+            );
             const canRate =
               trip.trip_status === "completed" &&
               trip.driver_id &&
@@ -131,11 +126,14 @@ export default function HistoryScreen() {
                 <View style={styles.cardHeader}>
                   <Text style={styles.code}>{trip.trip_code}</Text>
                   <View
-                    style={[styles.pill, { backgroundColor: s.color + "22" }]}
+                    style={[
+                      styles.pill,
+                      { backgroundColor: meta.color + "22" },
+                    ]}
                   >
-                    <Ionicons name={s.icon} size={12} color={s.color} />
-                    <Text style={[styles.pillText, { color: s.color }]}>
-                      {s.label}
+                    <Ionicons name={meta.icon} size={12} color={meta.color} />
+                    <Text style={[styles.pillText, { color: meta.color }]}>
+                      {statusLabel}
                     </Text>
                   </View>
                 </View>
@@ -160,7 +158,7 @@ export default function HistoryScreen() {
                 </View>
                 <View style={styles.footer}>
                   <Text style={styles.meta}>
-                    {trip.driver?.full_name || "Awaiting driver"}
+                    {trip.driver?.full_name || t("trip.awaitingDriver")}
                   </Text>
                   <Text style={styles.fare}>
                     {Number(trip.fare || 0).toLocaleString()} FCFA
@@ -182,7 +180,9 @@ export default function HistoryScreen() {
                     onPress={() => setRatingTrip(trip)}
                   >
                     <Ionicons name="star" size={16} color={theme.warn} />
-                    <Text style={styles.rateText}>Rate this trip</Text>
+                    <Text style={styles.rateText}>
+                      {t("trip.rateThisTrip")}
+                    </Text>
                   </TouchableOpacity>
                 )}
                 {alreadyRated && (
@@ -192,7 +192,7 @@ export default function HistoryScreen() {
                       size={14}
                       color={theme.primary}
                     />
-                    <Text style={styles.ratedText}>Rated</Text>
+                    <Text style={styles.ratedText}>{t("trip.rated")}</Text>
                   </View>
                 )}
               </View>

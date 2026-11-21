@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, Alert, FlatList, Keyboard } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator, Alert, Keyboard } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -9,25 +9,24 @@ import { getCurrentLocation, reverseGeocode, searchPlaces, getRoute, haversineKm
 import { RIDE_TIERS } from '../../lib/tiers';
 import { getPricingConfig, calculateFare } from '../../lib/pricing';
 import { validateCoupon, recordCouponUsage } from '../../lib/coupons';
+import { useTranslation } from '../../lib/i18n';
 import { theme } from '../../theme/colors';
 
 const CATEGORIES_FOR_TIER = {
-  moto: ['bike'],
-  shared: ['economy'],
-  economy: ['economy'],
-  comfort: ['comfort'],
-  comfort_plus: ['comfort'],
-  business: ['comfort'],
+  moto: ['bike'], shared: ['economy'], economy: ['economy'],
+  comfort: ['comfort'], comfort_plus: ['comfort'], business: ['comfort'],
 };
 const NEARBY_KM = 5;
 
-const PAYMENTS = [
-  { value: 'cash', label: 'Cash', icon: 'cash-outline' },
-  { value: 'mobile_money', label: 'Mobile Money', icon: 'phone-portrait-outline' },
-];
-
 export default function BookScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
+
+  const PAYMENTS = [
+    { value: 'cash', label: t('book.paymentCash'), icon: 'cash-outline' },
+    { value: 'mobile_money', label: t('book.paymentMobileMoney'), icon: 'phone-portrait-outline' },
+  ];
+
   const [pickup, setPickup] = useState(null);
   const [dropoff, setDropoff] = useState(null);
   const [route, setRoute] = useState(null);
@@ -37,8 +36,7 @@ export default function BookScreen() {
   const [loadingRoute, setLoadingRoute] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  // Direct-typing search state
-  const [activeField, setActiveField] = useState(null); // 'pickup' | 'dropoff' | null
+  const [activeField, setActiveField] = useState(null);
   const [pickupText, setPickupText] = useState('');
   const [dropoffText, setDropoffText] = useState('');
   const [results, setResults] = useState([]);
@@ -52,20 +50,18 @@ export default function BookScreen() {
 
   useEffect(() => { getPricingConfig().then(setConfig); }, []);
 
-  // Prefill pickup with current location
   useEffect(() => {
     (async () => {
       const res = await getCurrentLocation();
       if (!res.error) {
         const addr = await reverseGeocode(res.latitude, res.longitude);
-        const p = { latitude: res.latitude, longitude: res.longitude, address: addr || 'Current location' };
+        const p = { latitude: res.latitude, longitude: res.longitude, address: addr || t('book.pickupPlaceholder') };
         setPickup(p);
         setPickupText(p.address);
       }
     })();
   }, []);
 
-  // Debounced search as user types
   const onType = (text, field) => {
     if (field === 'pickup') setPickupText(text); else setDropoffText(text);
     setActiveField(field);
@@ -83,20 +79,17 @@ export default function BookScreen() {
     const loc = { latitude: item.latitude, longitude: item.longitude, address: item.name };
     if (activeField === 'pickup') { setPickup(loc); setPickupText(item.name); }
     else { setDropoff(loc); setDropoffText(item.name); }
-    setResults([]);
-    setActiveField(null);
-    Keyboard.dismiss();
+    setResults([]); setActiveField(null); Keyboard.dismiss();
   };
 
   const useMyLocationForPickup = async () => {
     const res = await getCurrentLocation();
-    if (res.error) { Alert.alert('Location', 'Could not get your location.'); return; }
+    if (res.error) { Alert.alert(t('book.locationAlertTitle'), t('book.locationErrorMsg')); return; }
     const addr = await reverseGeocode(res.latitude, res.longitude);
-    const p = { latitude: res.latitude, longitude: res.longitude, address: addr || 'Current location' };
+    const p = { latitude: res.latitude, longitude: res.longitude, address: addr || t('book.pickupPlaceholder') };
     setPickup(p); setPickupText(p.address); setResults([]); setActiveField(null);
   };
 
-  // Calculate route when both set
   useEffect(() => {
     if (pickup && dropoff) {
       setLoadingRoute(true);
@@ -124,10 +117,10 @@ export default function BookScreen() {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       const { data: passenger } = await supabase.from('passengers').select('id').eq('user_id', user.id).maybeSingle();
-      if (!passenger) { setCouponError('Profile not found.'); return; }
+      if (!passenger) { setCouponError(t('book.profileNotFound')); return; }
       const result = await validateCoupon(couponCode, passenger.id, baseFare);
       if (result.valid) { setCouponApplied(result); } else { setCouponApplied(null); setCouponError(result.reason); }
-    } catch { setCouponError('Something went wrong.'); }
+    } catch { setCouponError(t('book.somethingWrong')); }
     finally { setValidatingCoupon(false); }
   };
 
@@ -137,15 +130,11 @@ export default function BookScreen() {
     if (!canSubmit) return;
     setSubmitting(true);
     try {
-      // Pre-flight: are there any nearby online drivers of a matching category?
       const matchingCategories = CATEGORIES_FOR_TIER[tier] || [];
       const { data: nearbyDrivers } = await supabase
-        .from('drivers')
-        .select('id, current_latitude, current_longitude')
+        .from('drivers').select('id, current_latitude, current_longitude')
         .in('driver_category', matchingCategories)
-        .eq('is_online', true)
-        .eq('approval_status', 'approved')
-        .eq('driver_status', 'active')
+        .eq('is_online', true).eq('approval_status', 'approved').eq('driver_status', 'active')
         .not('current_latitude', 'is', null);
       const inRadius = (nearbyDrivers || []).filter(d => {
         const km = haversineKm(d.current_latitude, d.current_longitude, pickup.latitude, pickup.longitude);
@@ -153,18 +142,15 @@ export default function BookScreen() {
       });
       if (inRadius.length === 0) {
         setSubmitting(false);
-        const tierLabel = RIDE_TIERS.find(t => t.value === tier)?.label || tier;
-        Alert.alert(
-          'No drivers available',
-          `There are no ${tierLabel} drivers near your pickup location at the moment. Please try a different ride type, or try again in a few minutes.`,
-          [{ text: 'OK' }],
-        );
+        const tierKey = `book.tier.${tier}`;
+        const tierLabel = t(tierKey, RIDE_TIERS.find(x => x.value === tier)?.label || tier);
+        Alert.alert(t('book.noDriversAvailable'), t('book.noDriversMsg', { tier: tierLabel }), [{ text: t('common.ok') }]);
         return;
       }
 
       const { data: { user } } = await supabase.auth.getUser();
       const { data: passenger } = await supabase.from('passengers').select('id').eq('user_id', user.id).single();
-      if (!passenger) throw new Error('Passenger profile not found');
+      if (!passenger) throw new Error(t('book.profileNotFound'));
       const finalFare = couponApplied ? couponApplied.finalFare : baseFare;
       const { data: trip, error: tripError } = await supabase.from('trips').insert({
         passenger_id: passenger.id, driver_id: null,
@@ -178,10 +164,14 @@ export default function BookScreen() {
       if (tripError) throw tripError;
       if (couponApplied) await recordCouponUsage(couponApplied.promotion.id, passenger.id, trip.id, discountAmount);
       await supabase.from('payments').insert({ trip_id: trip.id, amount: finalFare, payment_method: payment, payment_status: 'pending' });
-      Alert.alert('Ride Requested! 🎉', `Trip ${trip.trip_code} created. A driver will accept shortly.`, [{ text: 'View', onPress: () => router.push('/(app)/history') }]);
+      Alert.alert(
+        t('book.rideRequestedTitle'),
+        t('book.rideRequestedMsg', { code: trip.trip_code }),
+        [{ text: t('book.view'), onPress: () => router.push('/(app)/history') }],
+      );
       setDropoff(null); setDropoffText(''); setRoute(null); setCouponApplied(null); setCouponCode('');
     } catch (err) {
-      Alert.alert('Booking failed', err.message);
+      Alert.alert(t('book.bookingFailed'), err.message);
     } finally { setSubmitting(false); }
   };
 
@@ -195,18 +185,17 @@ export default function BookScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-        <Text style={styles.title}>Book a Ride</Text>
+        <Text style={styles.title}>{t('book.title')}</Text>
 
-        {/* Direct-type PICKUP */}
         <View style={styles.field}>
           <View style={styles.fieldRow}>
             <View style={[styles.dot, { backgroundColor: theme.primary }]} />
             <TextInput
               style={styles.fieldInput}
               value={pickupText}
-              onChangeText={(t) => onType(t, 'pickup')}
+              onChangeText={(x) => onType(x, 'pickup')}
               onFocus={() => setActiveField('pickup')}
-              placeholder="Pickup location"
+              placeholder={t('book.pickupPlaceholder')}
               placeholderTextColor={theme.textFaint}
               editable={!submitting}
             />
@@ -216,26 +205,24 @@ export default function BookScreen() {
           </View>
         </View>
 
-        {/* Direct-type DROPOFF */}
         <View style={styles.field}>
           <View style={styles.fieldRow}>
             <View style={[styles.dot, { backgroundColor: theme.danger }]} />
             <TextInput
               style={styles.fieldInput}
               value={dropoffText}
-              onChangeText={(t) => onType(t, 'dropoff')}
+              onChangeText={(x) => onType(x, 'dropoff')}
               onFocus={() => setActiveField('dropoff')}
-              placeholder="Where to?"
+              placeholder={t('book.destinationPlaceholder')}
               placeholderTextColor={theme.textFaint}
               editable={!submitting}
             />
           </View>
         </View>
 
-        {/* Search results dropdown */}
         {activeField && (results.length > 0 || searching) && (
           <View style={styles.results}>
-            {searching && <View style={styles.searchingRow}><ActivityIndicator size="small" color={theme.primary} /><Text style={styles.searchingText}>Searching…</Text></View>}
+            {searching && <View style={styles.searchingRow}><ActivityIndicator size="small" color={theme.primary} /><Text style={styles.searchingText}>{t('book.searchingPlaces')}</Text></View>}
             {results.map((item, i) => (
               <TouchableOpacity key={i} style={styles.resultRow} onPress={() => pickResult(item)}>
                 <Ionicons name="location-outline" size={18} color={theme.textMuted} />
@@ -245,32 +232,35 @@ export default function BookScreen() {
           </View>
         )}
 
-        {/* Map preview (Google tiles) */}
         {pickup && (
           <View style={styles.mapCard}>
             <MapView provider={PROVIDER_GOOGLE} style={styles.map} region={mapRegion}>
-              <Marker coordinate={pickup} title="Pickup" pinColor="green" />
-              {dropoff && <Marker coordinate={dropoff} title="Drop-off" pinColor="red" />}
+              <Marker coordinate={pickup} title={t('trip.pickupLabel')} pinColor="green" />
+              {dropoff && <Marker coordinate={dropoff} title={t('trip.dropoffLabel')} pinColor="red" />}
               {route?.coordinates && <Polyline coordinates={route.coordinates} strokeColor={theme.primary} strokeWidth={4} />}
             </MapView>
           </View>
         )}
 
-        {loadingRoute && <View style={styles.routeLoading}><ActivityIndicator size="small" color={theme.primary} /><Text style={styles.routeLoadingText}>Calculating route…</Text></View>}
+        {loadingRoute && <View style={styles.routeLoading}><ActivityIndicator size="small" color={theme.primary} /><Text style={styles.routeLoadingText}>{t('book.calculatingRoute')}</Text></View>}
         {distance > 0 && !loadingRoute && (
-          <View style={styles.distInfo}><Text style={styles.distLabel}>Distance</Text><Text style={styles.distValue}>{distance} km · ≈ {durationMin} min</Text></View>
+          <View style={styles.distInfo}>
+            <Text style={styles.distLabel}>{t('book.distanceLabel')}</Text>
+            <Text style={styles.distValue}>{t('book.distanceValue', { km: distance, min: durationMin })}</Text>
+          </View>
         )}
 
         {distance > 0 && (
           <View style={styles.card}>
-            <Text style={styles.sectionLabel}>CHOOSE YOUR RIDE</Text>
-            {RIDE_TIERS.map((t) => {
-              const sel = tier === t.value;
-              const price = config ? calculateFare(distance, durationMin, t.value, config.pricing, config.multipliers) : 0;
+            <Text style={styles.sectionLabel}>{t('book.chooseRide')}</Text>
+            {RIDE_TIERS.map((rt) => {
+              const sel = tier === rt.value;
+              const price = config ? calculateFare(distance, durationMin, rt.value, config.pricing, config.multipliers) : 0;
+              const tierLabel = t(`book.tier.${rt.value}`, rt.label);
               return (
-                <TouchableOpacity key={t.value} style={[styles.opt, sel && styles.optSel]} onPress={() => { setTier(t.value); setCouponApplied(null); }}>
-                  <View style={[styles.optIcon, sel && styles.optIconSel]}><Ionicons name={t.icon} size={22} color={sel ? theme.primary : theme.textMuted} /></View>
-                  <View style={{ flex: 1 }}><Text style={styles.optName}>{t.label}</Text><Text style={styles.optDesc}>{t.tagline}</Text></View>
+                <TouchableOpacity key={rt.value} style={[styles.opt, sel && styles.optSel]} onPress={() => { setTier(rt.value); setCouponApplied(null); }}>
+                  <View style={[styles.optIcon, sel && styles.optIconSel]}><Ionicons name={rt.icon} size={22} color={sel ? theme.primary : theme.textMuted} /></View>
+                  <View style={{ flex: 1 }}><Text style={styles.optName}>{tierLabel}</Text><Text style={styles.optDesc}>{rt.tagline}</Text></View>
                   <Text style={[styles.optPrice, sel && { color: theme.primary }]}>{price.toLocaleString()}</Text>
                 </TouchableOpacity>
               );
@@ -280,7 +270,7 @@ export default function BookScreen() {
 
         {distance > 0 && (
           <View style={styles.card}>
-            <Text style={styles.sectionLabel}>PAYMENT METHOD</Text>
+            <Text style={styles.sectionLabel}>{t('book.paymentMethod')}</Text>
             <View style={styles.payRow}>
               {PAYMENTS.map((p) => {
                 const sel = payment === p.value;
@@ -297,19 +287,22 @@ export default function BookScreen() {
 
         {distance > 0 && (
           <View style={styles.card}>
-            <Text style={styles.sectionLabel}>PROMO CODE (OPTIONAL)</Text>
+            <Text style={styles.sectionLabel}>{t('book.promoOptional')}</Text>
             {couponApplied ? (
               <View style={styles.appliedCoupon}>
                 <Ionicons name="pricetag" size={20} color={theme.primary} />
-                <View style={{ flex: 1 }}><Text style={styles.appliedCode}>{couponApplied.promotion.promo_code}</Text><Text style={styles.appliedDesc}>You save {couponApplied.discount.toLocaleString()} FCFA</Text></View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.appliedCode}>{couponApplied.promotion.promo_code}</Text>
+                  <Text style={styles.appliedDesc}>{t('book.youSave', { amount: couponApplied.discount.toLocaleString() })}</Text>
+                </View>
                 <TouchableOpacity onPress={() => { setCouponApplied(null); setCouponCode(''); }}><Ionicons name="close-circle" size={20} color={theme.textMuted} /></TouchableOpacity>
               </View>
             ) : (
               <>
                 <View style={styles.couponRow}>
-                  <TextInput style={styles.couponInput} value={couponCode} onChangeText={(t) => { setCouponCode(t.toUpperCase()); setCouponError(null); }} placeholder="Enter code" placeholderTextColor={theme.textFaint} autoCapitalize="characters" editable={!validatingCoupon && !submitting} />
+                  <TextInput style={styles.couponInput} value={couponCode} onChangeText={(x) => { setCouponCode(x.toUpperCase()); setCouponError(null); }} placeholder={t('book.enterCode')} placeholderTextColor={theme.textFaint} autoCapitalize="characters" editable={!validatingCoupon && !submitting} />
                   <TouchableOpacity style={[styles.applyBtn, (!couponCode.trim() || baseFare <= 0 || validatingCoupon) && { opacity: 0.4 }]} onPress={applyCoupon} disabled={!couponCode.trim() || baseFare <= 0 || validatingCoupon}>
-                    {validatingCoupon ? <ActivityIndicator color={theme.primary} size="small" /> : <Text style={styles.applyText}>Apply</Text>}
+                    {validatingCoupon ? <ActivityIndicator color={theme.primary} size="small" /> : <Text style={styles.applyText}>{t('book.apply')}</Text>}
                   </TouchableOpacity>
                 </View>
                 {couponError && <View style={styles.couponErr}><Ionicons name="alert-circle" size={14} color={theme.danger} /><Text style={styles.couponErrText}>{couponError}</Text></View>}
@@ -321,12 +314,12 @@ export default function BookScreen() {
         {distance > 0 && (
           <View style={styles.fareSummary}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.fareLabel}>TOTAL FARE</Text>
-              {discountAmount > 0 && <Text style={styles.fareOrig}>−{discountAmount.toLocaleString()} off</Text>}
+              <Text style={styles.fareLabel}>{t('book.totalFare')}</Text>
+              {discountAmount > 0 && <Text style={styles.fareOrig}>{t('book.discountOff', { amount: discountAmount.toLocaleString() })}</Text>}
               <Text style={styles.fareAmount}>{displayFare.toLocaleString()} <Text style={styles.fareCurrency}>FCFA</Text></Text>
             </View>
             <TouchableOpacity style={[styles.bookBtn, !canSubmit && { opacity: 0.4 }]} onPress={handleBook} disabled={!canSubmit}>
-              {submitting ? <ActivityIndicator color="#000" /> : <><Text style={styles.bookText}>Request</Text><Ionicons name="arrow-forward" size={18} color="#000" /></>}
+              {submitting ? <ActivityIndicator color="#000" /> : <><Text style={styles.bookText}>{t('book.requestBtn')}</Text><Ionicons name="arrow-forward" size={18} color="#000" /></>}
             </TouchableOpacity>
           </View>
         )}

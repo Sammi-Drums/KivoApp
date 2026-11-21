@@ -1,5 +1,6 @@
 // app/_layout.js — DRIVER app root layout
-// Same approval routing as before, PLUS CustomSplash overlay and expo-splash-screen hand-off.
+// Full file with splash, 3-state approval routing, language wrapper.
+// Save as: kivo-driver-app/app/_layout.js (overwrite)
 
 import {
   useEffect,
@@ -14,9 +15,9 @@ import * as SplashScreen from "expo-splash-screen";
 import { supabase } from "../lib/supabase";
 import { registerForPushNotifications } from "../lib/notifications";
 import { theme } from "../theme/colors";
+import { LanguageProvider } from "../lib/i18n";
 import CustomSplash from "../components/CustomSplash";
 
-// Hold the native Expo splash so our custom MP4 splash can take over
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 const ApprovalContext = createContext(null);
@@ -76,19 +77,19 @@ export default function RootLayout() {
     return () => subscription.unsubscribe();
   }, [checkApproval]);
 
-  // Hide the native Expo splash immediately so our custom splash video is visible
+  // Hide native splash so custom splash is visible
   useEffect(() => {
     SplashScreen.hideAsync().catch(() => {});
   }, []);
 
-  // Register for push notifications once we have an approved driver
+  // Push notifications once approved
   useEffect(() => {
     if (driverId && approvalStatus === "approved") {
       registerForPushNotifications(driverId);
     }
   }, [driverId, approvalStatus]);
 
-  // Real-time: auto-transition when admin approves
+  // Realtime: auto-transition when admin approves
   useEffect(() => {
     if (!driverId) return;
     const channel = supabase
@@ -110,7 +111,7 @@ export default function RootLayout() {
     return () => supabase.removeChannel(channel);
   }, [driverId]);
 
-  // 3-state routing — wait until BOTH session has loaded AND splash is done
+  // 3-state routing
   useEffect(() => {
     if (loading || !splashDone) return;
     const inAuth = segments[0] === "(auth)";
@@ -143,22 +144,25 @@ export default function RootLayout() {
   ]);
 
   return (
-    <ApprovalContext.Provider value={{ approvalStatus, refreshApproval }}>
-      <View style={{ flex: 1, backgroundColor: theme.bg }}>
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: theme.bg },
-          }}
-        />
-        {/* Custom splash overlay — plays MP4 for 5s minimum, then fades to app */}
-        {!splashDone && (
-          <CustomSplash
-            minDurationMs={5000}
-            onDone={() => setSplashDone(true)}
+    <LanguageProvider>
+      <ApprovalContext.Provider value={{ approvalStatus, refreshApproval }}>
+        <View style={{ flex: 1, backgroundColor: theme.bg }}>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: theme.bg },
+            }}
           />
-        )}
-      </View>
-    </ApprovalContext.Provider>
+
+          {/* Custom splash overlay */}
+          {!splashDone && (
+            <CustomSplash
+              minDurationMs={5000}
+              onDone={() => setSplashDone(true)}
+            />
+          )}
+        </View>
+      </ApprovalContext.Provider>
+    </LanguageProvider>
   );
 }

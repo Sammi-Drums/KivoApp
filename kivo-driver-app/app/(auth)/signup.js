@@ -21,6 +21,8 @@ import PasswordInput, {
 } from "../../components/PasswordInput";
 import { DRIVER_CATEGORIES } from "../../lib/tiers";
 import { pickDocument, pickProfilePhoto, uploadFile } from "../../lib/uploads";
+import LanguageToggle from "../../components/LanguageToggle";
+import { useTranslation } from "../../lib/i18n";
 import { theme } from "../../theme/colors";
 
 const VEHICLE_TYPE_BY_CATEGORY = {
@@ -31,6 +33,7 @@ const VEHICLE_TYPE_BY_CATEGORY = {
 
 export default function SignupScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
@@ -41,10 +44,8 @@ export default function SignupScreen() {
   const [plate, setPlate] = useState("");
   const [cities, setCities] = useState([]);
   const [loading, setLoading] = useState(false);
-
-  // Uploads
-  const [docFile, setDocFile] = useState(null); // { uri, name }
-  const [photo, setPhoto] = useState(null); // { uri }
+  const [docFile, setDocFile] = useState(null);
+  const [photo, setPhoto] = useState(null);
 
   useEffect(() => {
     supabase
@@ -57,7 +58,7 @@ export default function SignupScreen() {
   const chooseDoc = async () => {
     const r = await pickDocument();
     if (r.error) {
-      Alert.alert("Error", r.error);
+      Alert.alert(t("common.error"), r.error);
       return;
     }
     if (!r.cancelled) setDocFile(r);
@@ -66,7 +67,7 @@ export default function SignupScreen() {
   const choosePhoto = async () => {
     const r = await pickProfilePhoto();
     if (r.error) {
-      Alert.alert("Error", r.error);
+      Alert.alert(t("common.error"), r.error);
       return;
     }
     if (!r.cancelled) setPhoto(r);
@@ -82,22 +83,22 @@ export default function SignupScreen() {
       !cityId ||
       !plate.trim()
     ) {
-      Alert.alert("Missing info", "Please fill in all fields including city.");
+      Alert.alert(t("auth.missingInfoTitle"), t("driver.missingCity"));
       return;
     }
     if (!isPasswordStrongEnough(password)) {
-      Alert.alert("Weak password", "Use at least 8 characters.");
+      Alert.alert(t("auth.weakPasswordTitle"), t("driver.weakPasswordShort"));
       return;
     }
     if (!docFile) {
       Alert.alert(
-        "Documents required",
-        "Please upload your documents PDF (license, ID, registration, insurance).",
+        t("driver.documentsRequired"),
+        t("driver.documentsRequiredMsg"),
       );
       return;
     }
     if (!photo) {
-      Alert.alert("Photo required", "Please upload a profile photo.");
+      Alert.alert(t("driver.photoRequired"), t("driver.photoRequiredMsg"));
       return;
     }
 
@@ -127,7 +128,6 @@ export default function SignupScreen() {
       });
       if (userError) throw userError;
 
-      // Upload profile photo
       const photoResult = await uploadFile(
         photo.uri,
         `${userId}/profile.jpg`,
@@ -155,7 +155,6 @@ export default function SignupScreen() {
         .single();
       if (driverError) throw driverError;
 
-      // Upload documents PDF + record it
       const docResult = await uploadFile(
         docFile.uri,
         `${userId}/documents.pdf`,
@@ -181,13 +180,10 @@ export default function SignupScreen() {
       await supabase.from("wallets").insert({ user_id: userId, balance: 0 });
 
       setLoading(false);
-      Alert.alert(
-        "Application submitted! 🎉",
-        "Your application is under review. Our team will approve you within 24-48 hours.",
-      );
+      Alert.alert(t("driver.appSubmittedTitle"), t("driver.appSubmittedMsg"));
     } catch (err) {
       await supabase.auth.signOut();
-      Alert.alert("Signup failed", err.message);
+      Alert.alert(t("auth.signupFailedTitle"), err.message);
       setLoading(false);
     }
   };
@@ -204,64 +200,66 @@ export default function SignupScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <TouchableOpacity
-            style={styles.back}
-            onPress={() => router.back()}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          >
-            <Ionicons name="chevron-back" size={24} color={theme.textMuted} />
-          </TouchableOpacity>
-          <Text style={styles.title}>Apply to drive</Text>
-          <Text style={styles.subtitle}>
-            Your application will be reviewed by our team
-          </Text>
+          <View style={styles.topRow}>
+            <TouchableOpacity
+              style={styles.back}
+              onPress={() => router.back()}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            >
+              <Ionicons name="chevron-back" size={24} color={theme.textMuted} />
+            </TouchableOpacity>
+            <LanguageToggle />
+          </View>
+
+          <Text style={styles.title}>{t("driver.applyToDrive")}</Text>
+          <Text style={styles.subtitle}>{t("driver.applySubtitle")}</Text>
 
           <Field
-            label="FULL NAME"
+            label={t("auth.fullNameLabel")}
             value={fullName}
             onChangeText={setFullName}
-            placeholder="e.g. Etienne Kamga"
+            placeholder={t("driver.fullNamePlaceholderDriver")}
             editable={!loading}
           />
           <Field
-            label="PHONE NUMBER"
+            label={t("auth.phoneLabel")}
             value={phone}
             onChangeText={setPhone}
-            placeholder="+237 6XX XXX XXX"
+            placeholder={t("auth.phonePlaceholder")}
             keyboardType="phone-pad"
             editable={!loading}
           />
           <Field
-            label="EMAIL"
+            label={t("auth.emailLabel")}
             value={email}
             onChangeText={setEmail}
-            placeholder="you@example.com"
+            placeholder={t("auth.emailPlaceholder")}
             keyboardType="email-address"
             autoCapitalize="none"
             editable={!loading}
           />
 
           <View style={styles.field}>
-            <Text style={styles.label}>PASSWORD</Text>
+            <Text style={styles.label}>{t("auth.passwordLabel")}</Text>
             <PasswordInput
               value={password}
               onChangeText={setPassword}
-              placeholder="At least 8 characters"
+              placeholder={t("auth.passwordPlaceholderSignup")}
               showStrength
               editable={!loading}
             />
           </View>
 
           <Field
-            label="DRIVER LICENSE NUMBER"
+            label={t("driver.licenseLabel")}
             value={licenseNo}
             onChangeText={setLicenseNo}
-            placeholder="e.g. CM1234567"
+            placeholder={t("driver.licensePlaceholder")}
             editable={!loading}
           />
 
           <View style={styles.field}>
-            <Text style={styles.label}>OPERATING CITY</Text>
+            <Text style={styles.label}>{t("driver.operatingCity")}</Text>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -287,7 +285,7 @@ export default function SignupScreen() {
           </View>
 
           <View style={styles.field}>
-            <Text style={styles.label}>DRIVER CATEGORY</Text>
+            <Text style={styles.label}>{t("driver.driverCategoryLabel")}</Text>
             {Object.entries(DRIVER_CATEGORIES).map(([key, cat]) => {
               const sel = category === key;
               return (
@@ -312,17 +310,16 @@ export default function SignupScreen() {
           </View>
 
           <Field
-            label="PLATE NUMBER"
+            label={t("driver.plateLabel")}
             value={plate}
             onChangeText={setPlate}
-            placeholder="e.g. LT 234 AB"
+            placeholder={t("driver.platePlaceholder")}
             autoCapitalize="characters"
             editable={!loading}
           />
 
-          {/* Profile photo upload */}
           <View style={styles.field}>
-            <Text style={styles.label}>PROFILE PHOTO</Text>
+            <Text style={styles.label}>{t("driver.profilePhotoLabel")}</Text>
             <TouchableOpacity
               style={styles.uploadBox}
               onPress={choosePhoto}
@@ -332,7 +329,7 @@ export default function SignupScreen() {
                 <View style={styles.photoPreview}>
                   <Image source={{ uri: photo.uri }} style={styles.photoImg} />
                   <Text style={styles.uploadedText}>
-                    Photo selected · tap to change
+                    {t("driver.photoSelected")}
                   </Text>
                 </View>
               ) : (
@@ -342,19 +339,17 @@ export default function SignupScreen() {
                     size={24}
                     color={theme.primary}
                   />
-                  <Text style={styles.uploadText}>Tap to select a photo</Text>
+                  <Text style={styles.uploadText}>
+                    {t("driver.photoTapToSelect")}
+                  </Text>
                 </View>
               )}
             </TouchableOpacity>
           </View>
 
-          {/* Documents PDF upload */}
           <View style={styles.field}>
-            <Text style={styles.label}>DOCUMENTS (PDF)</Text>
-            <Text style={styles.hint}>
-              Combine license, national ID, vehicle registration & insurance
-              into one PDF
-            </Text>
+            <Text style={styles.label}>{t("driver.documentsPdfLabel")}</Text>
+            <Text style={styles.hint}>{t("driver.documentsPdfHint")}</Text>
             <TouchableOpacity
               style={styles.uploadBox}
               onPress={chooseDoc}
@@ -368,8 +363,8 @@ export default function SignupScreen() {
                 />
                 <Text style={styles.uploadText}>
                   {docFile
-                    ? `${docFile.name} · tap to change`
-                    : "Tap to select PDF"}
+                    ? t("driver.documentsPdfSelected", { name: docFile.name })
+                    : t("driver.documentsPdfTap")}
                 </Text>
               </View>
             </TouchableOpacity>
@@ -385,7 +380,9 @@ export default function SignupScreen() {
               <ActivityIndicator color={theme.onPrimary} />
             ) : (
               <>
-                <Text style={styles.buttonText}>Submit Application</Text>
+                <Text style={styles.buttonText}>
+                  {t("driver.submitApplication")}
+                </Text>
                 <Ionicons
                   name="arrow-forward"
                   size={18}
@@ -396,9 +393,9 @@ export default function SignupScreen() {
           </TouchableOpacity>
 
           <View style={styles.footer}>
-            <Text style={styles.footerText}>Already a driver?</Text>
+            <Text style={styles.footerText}>{t("driver.alreadyDriver")}</Text>
             <TouchableOpacity onPress={() => router.push("/(auth)/login")}>
-              <Text style={styles.footerLink}>Sign in</Text>
+              <Text style={styles.footerLink}>{t("driver.signIn")}</Text>
             </TouchableOpacity>
           </View>
         </ScrollView>
@@ -423,7 +420,13 @@ function Field({ label, ...props }) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.bg },
   scroll: { flexGrow: 1, padding: 24, paddingBottom: 80 },
-  back: { alignSelf: "flex-start", padding: 8, marginBottom: 12 },
+  topRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 12,
+  },
+  back: { padding: 8 },
   title: {
     fontSize: 24,
     fontWeight: "800",

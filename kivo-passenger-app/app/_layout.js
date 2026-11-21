@@ -1,5 +1,6 @@
-﻿// app/_layout.js — ROOT layout
-// Handles: native splash hand-off, custom splash, onboarding (first launch only), auth routing
+﻿// app/_layout.js — PASSENGER app root layout
+// Full file with splash, onboarding, routing, and language wrapper.
+// Save as: kivo-passenger-app/app/_layout.js (overwrite)
 
 import { useEffect, useState } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
@@ -8,6 +9,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from '../lib/supabase';
 import { theme } from '../theme/colors';
+import { LanguageProvider } from '../lib/i18n';
 import CustomSplash from '../components/CustomSplash';
 import OnboardingCarousel from '../components/OnboardingCarousel';
 
@@ -18,11 +20,11 @@ export default function RootLayout() {
   const [session, setSession] = useState(null);
   const [sessionLoading, setSessionLoading] = useState(true);
   const [splashDone, setSplashDone] = useState(false);
-  const [onboardingSeen, setOnboardingSeen] = useState(null); // null = loading, false = need to show, true = done
+  const [onboardingSeen, setOnboardingSeen] = useState(null);
   const router = useRouter();
   const segments = useSegments();
 
-  // Load onboarding flag from device storage (fires once at launch)
+  // Load onboarding flag
   useEffect(() => {
     AsyncStorage.getItem('hasSeenOnboarding')
       .then((v) => setOnboardingSeen(v === 'true'))
@@ -57,15 +59,15 @@ export default function RootLayout() {
     };
   }, []);
 
-  // Hide the native splash immediately so our custom splash is visible
+  // Hide the native splash
   useEffect(() => {
     SplashScreen.hideAsync().catch(() => {});
   }, []);
 
-  // Routing: wait until splash finishes, session is loaded, AND (if onboarding needed) it has been completed
+  // Routing — wait for splash + session + onboarding
   useEffect(() => {
     if (sessionLoading || !splashDone || onboardingSeen === null) return;
-    if (onboardingSeen === false) return; // onboarding still showing — don't route yet
+    if (onboardingSeen === false) return;
     const inAuth = segments[0] === '(auth)';
     if (!session && !inAuth) router.replace('/(auth)/login');
     else if (session && inAuth) router.replace('/(app)');
@@ -79,26 +81,28 @@ export default function RootLayout() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.bg }}>
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: theme.bg },
-        }}
-      />
-
-      {/* Overlay 1: custom splash — plays the MP4, fades to app after 5s minimum */}
-      {!splashDone && (
-        <CustomSplash
-          minDurationMs={5000}
-          onDone={() => setSplashDone(true)}
+    <LanguageProvider>
+      <View style={{ flex: 1, backgroundColor: theme.bg }}>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: theme.bg },
+          }}
         />
-      )}
 
-      {/* Overlay 2: onboarding carousel — shown ONLY on first launch ever */}
-      {splashDone && onboardingSeen === false && (
-        <OnboardingCarousel onDone={handleOnboardingDone} />
-      )}
-    </View>
+        {/* Splash overlay */}
+        {!splashDone && (
+          <CustomSplash
+            minDurationMs={5000}
+            onDone={() => setSplashDone(true)}
+          />
+        )}
+
+        {/* Onboarding overlay — first launch only */}
+        {splashDone && onboardingSeen === false && (
+          <OnboardingCarousel onDone={handleOnboardingDone} />
+        )}
+      </View>
+    </LanguageProvider>
   );
 }

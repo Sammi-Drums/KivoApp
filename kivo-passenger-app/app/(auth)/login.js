@@ -5,57 +5,63 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../../lib/supabase';
 import PasswordInput from '../../components/PasswordInput';
+import LanguageToggle from '../../components/LanguageToggle';
+import { useTranslation } from '../../lib/i18n';
 import { theme } from '../../theme/colors';
 
 export default function LoginScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
 
   const handleLogin = async () => {
     if (!email.trim() || !password) {
-      Alert.alert('Missing info', 'Please enter your email and password.');
+      Alert.alert(t('auth.missingInfoTitle'), t('auth.missingInfoLogin'));
       return;
     }
     setLoading(true);
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     setLoading(false);
-    if (error) Alert.alert('Login failed', 'Invalid email or password.');
-    // On success, root layout auto-redirects
+    if (error) Alert.alert(t('auth.loginFailedTitle'), t('auth.loginFailedMsg'));
   };
 
   return (
     <SafeAreaView style={styles.container}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          <View style={styles.langRow}>
+            <LanguageToggle />
+          </View>
+
           <View style={styles.brand}>
             <View style={styles.logo}><Text style={styles.logoText}>KR</Text></View>
             <Text style={styles.brandText}>Kivo <Text style={{ color: theme.primary }}>Rides</Text></Text>
           </View>
 
-          <Text style={styles.title}>Welcome back</Text>
-          <Text style={styles.subtitle}>Sign in to book your ride</Text>
+          <Text style={styles.title}>{t('auth.loginTitle')}</Text>
+          <Text style={styles.subtitle}>{t('auth.loginSubtitle')}</Text>
 
           <View style={styles.field}>
-            <Text style={styles.label}>EMAIL</Text>
-            <TextInput style={styles.input} value={email} onChangeText={setEmail} placeholder="you@example.com"
+            <Text style={styles.label}>{t('auth.emailLabel')}</Text>
+            <TextInput style={styles.input} value={email} onChangeText={setEmail} placeholder={t('auth.emailPlaceholder')}
               placeholderTextColor={theme.textFaint} keyboardType="email-address" autoCapitalize="none" editable={!loading} />
           </View>
 
           <View style={styles.field}>
-            <Text style={styles.label}>PASSWORD</Text>
+            <Text style={styles.label}>{t('auth.passwordLabel')}</Text>
             <PasswordInput value={password} onChangeText={setPassword} editable={!loading} />
           </View>
 
           <TouchableOpacity style={[styles.button, loading && { opacity: 0.6 }]} onPress={handleLogin} disabled={loading} activeOpacity={0.85}>
-            {loading ? <ActivityIndicator color={theme.onPrimary} /> : <><Text style={styles.buttonText}>Sign In</Text><Ionicons name="arrow-forward" size={18} color={theme.onPrimary} /></>}
+            {loading ? <ActivityIndicator color={theme.onPrimary} /> : <><Text style={styles.buttonText}>{t('auth.signIn')}</Text><Ionicons name="arrow-forward" size={18} color={theme.onPrimary} /></>}
           </TouchableOpacity>
 
           <View style={styles.footer}>
-            <Text style={styles.footerText}>Don't have an account?</Text>
+            <Text style={styles.footerText}>{t('auth.noAccount')}</Text>
             <TouchableOpacity onPress={() => router.push('/(auth)/signup')}>
-              <Text style={styles.footerLink}>Create one</Text>
+              <Text style={styles.footerLink}>{t('auth.createOne')}</Text>
             </TouchableOpacity>
           </View>
         </ScrollView>
@@ -67,6 +73,7 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.bg },
   scroll: { flexGrow: 1, justifyContent: 'center', padding: 24 },
+  langRow: { position: 'absolute', top: 10, right: 20, zIndex: 10 },
   brand: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginBottom: 40 },
   logo: { width: 44, height: 44, borderRadius: 12, backgroundColor: theme.primary, justifyContent: 'center', alignItems: 'center' },
   logoText: { color: '#000', fontWeight: '800', fontSize: 16 },

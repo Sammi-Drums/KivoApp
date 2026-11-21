@@ -1,15 +1,42 @@
+// app/(app)/_layout.js — DRIVER tabs layout with translated titles + AppHeader
+
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { theme } from "../../theme/colors";
+import AppHeader from "../../components/AppHeader";
+import { useTranslation } from "../../lib/i18n";
+
+const DRIVER_MENU = [
+  {
+    icon: "person-outline",
+    labelKey: "menu.editProfile",
+    to: "/(app)/edit-profile",
+  },
+  { icon: "language-outline", labelKey: "menu.language", showLanguage: true },
+  {
+    icon: "information-circle-outline",
+    labelKey: "menu.aboutKivo",
+    showAbout: true,
+  },
+  { icon: "star-outline", labelKey: "menu.rateApp", showRate: true },
+  {
+    icon: "log-out-outline",
+    labelKey: "menu.logout",
+    logout: true,
+    danger: true,
+  },
+];
 
 export default function AppTabsLayout() {
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
+
   return (
     <Tabs
       screenOptions={{
-        headerShown: false,
+        header: () => <AppHeader menuItems={DRIVER_MENU} />,
         tabBarActiveTintColor: theme.primary,
         tabBarInactiveTintColor: theme.textMuted,
         tabBarStyle: {
@@ -26,7 +53,7 @@ export default function AppTabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: "Home",
+          title: t("tabs.home"),
           tabBarIcon: ({ color, focused }) => (
             <Icon name={focused ? "home" : "home-outline"} color={color} />
           ),
@@ -35,7 +62,7 @@ export default function AppTabsLayout() {
       <Tabs.Screen
         name="trip"
         options={{
-          title: "Active",
+          title: t("tabs.active"),
           tabBarIcon: ({ color, focused }) => (
             <Icon
               name={focused ? "car-sport" : "car-sport-outline"}
@@ -47,7 +74,7 @@ export default function AppTabsLayout() {
       <Tabs.Screen
         name="history"
         options={{
-          title: "History",
+          title: t("tabs.history"),
           tabBarIcon: ({ color, focused }) => (
             <Icon name={focused ? "time" : "time-outline"} color={color} />
           ),
@@ -56,13 +83,12 @@ export default function AppTabsLayout() {
       <Tabs.Screen
         name="profile"
         options={{
-          title: "Profile",
+          title: t("tabs.profile"),
           tabBarIcon: ({ color, focused }) => (
             <Icon name={focused ? "person" : "person-outline"} color={color} />
           ),
         }}
       />
-      {/* edit-profile exists as a route but is hidden from the tab bar */}
       <Tabs.Screen name="edit-profile" options={{ href: null }} />
     </Tabs>
   );

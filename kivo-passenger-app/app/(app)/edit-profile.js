@@ -16,10 +16,12 @@ import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import * as FileSystem from "expo-file-system/legacy";
 import { supabase } from "../../lib/supabase";
+import { useTranslation } from "../../lib/i18n";
 import { theme } from "../../theme/colors";
 
 export default function EditProfileScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
   const [firstName, setFirstName] = useState("");
   const [secondName, setSecondName] = useState("");
   const [photoUrl, setPhotoUrl] = useState(null);
@@ -51,7 +53,7 @@ export default function EditProfileScreen() {
   const pickPhoto = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
-      Alert.alert("Permission", "Please allow photo access.");
+      Alert.alert(t("common.permission"), t("profile.permissionPhotoMsg"));
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -84,7 +86,7 @@ export default function EditProfileScreen() {
 
   const save = async () => {
     if (!firstName.trim()) {
-      Alert.alert("Name required", "Please enter at least your first name.");
+      Alert.alert(t("profile.nameRequiredTitle"), t("profile.nameRequiredMsg"));
       return;
     }
     setSaving(true);
@@ -99,11 +101,11 @@ export default function EditProfileScreen() {
         .update(updates)
         .eq("user_id", userId);
       if (error) throw error;
-      Alert.alert("Saved", "Your profile has been updated.", [
-        { text: "OK", onPress: () => router.back() },
+      Alert.alert(t("profile.savedTitle"), t("profile.savedMsg"), [
+        { text: t("common.ok"), onPress: () => router.back() },
       ]);
     } catch (err) {
-      Alert.alert("Failed", err.message);
+      Alert.alert(t("common.failed"), err.message);
     } finally {
       setSaving(false);
     }
@@ -137,7 +139,7 @@ export default function EditProfileScreen() {
           >
             <Ionicons name="chevron-back" size={26} color={theme.text} />
           </TouchableOpacity>
-          <Text style={styles.title}>Edit Profile</Text>
+          <Text style={styles.title}>{t("menu.editProfile")}</Text>
           <View style={{ width: 26 }} />
         </View>
 
@@ -153,26 +155,26 @@ export default function EditProfileScreen() {
             <Ionicons name="camera" size={16} color="#000" />
           </View>
         </TouchableOpacity>
-        <Text style={styles.photoHint}>Tap to change photo</Text>
+        <Text style={styles.photoHint}>{t("profile.photoHint")}</Text>
 
         <View style={styles.field}>
-          <Text style={styles.label}>FIRST NAME</Text>
+          <Text style={styles.label}>{t("profile.firstNameLabel")}</Text>
           <TextInput
             style={styles.input}
             value={firstName}
             onChangeText={setFirstName}
-            placeholder="First name"
+            placeholder={t("profile.firstNamePlaceholder")}
             placeholderTextColor={theme.textFaint}
           />
         </View>
 
         <View style={styles.field}>
-          <Text style={styles.label}>SECOND NAME</Text>
+          <Text style={styles.label}>{t("profile.secondNameLabel")}</Text>
           <TextInput
             style={styles.input}
             value={secondName}
             onChangeText={setSecondName}
-            placeholder="Second name"
+            placeholder={t("profile.secondNamePlaceholder")}
             placeholderTextColor={theme.textFaint}
           />
         </View>
@@ -185,7 +187,7 @@ export default function EditProfileScreen() {
           {saving ? (
             <ActivityIndicator color="#000" />
           ) : (
-            <Text style={styles.saveText}>Save Changes</Text>
+            <Text style={styles.saveText}>{t("profile.saveChanges")}</Text>
           )}
         </TouchableOpacity>
       </ScrollView>

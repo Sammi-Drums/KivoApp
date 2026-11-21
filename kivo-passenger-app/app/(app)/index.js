@@ -7,16 +7,17 @@ import {
   TouchableOpacity,
   RefreshControl,
   ActivityIndicator,
-  Image,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "../../lib/supabase";
+import { useTranslation } from "../../lib/i18n";
 import { theme } from "../../theme/colors";
 
 export default function HomeScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
   const [name, setName] = useState("");
   const [activeTrip, setActiveTrip] = useState(null);
   const [recentTrips, setRecentTrips] = useState([]);
@@ -90,6 +91,8 @@ export default function HomeScreen() {
     cancelled: theme.danger,
   };
 
+  const translateStatus = (s) => t(`trip.status.${s}`, s);
+
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <ScrollView
@@ -104,13 +107,11 @@ export default function HomeScreen() {
       >
         <View style={styles.header}>
           <View>
-            <Text style={styles.greeting}>Hello, {name}</Text>
-            <Text style={styles.subtitle}>Where are you going today?</Text>
+            <Text style={styles.greeting}>{t("home.helloName", { name })}</Text>
+            <Text style={styles.subtitle}>{t("home.where")}</Text>
           </View>
-          {/* <Image source={require("../../assets/logo.png")} style={styles.logo} resizeMode="contain" /> */}
         </View>
 
-        {/* Big book CTA */}
         <TouchableOpacity
           style={styles.bookCta}
           onPress={() => router.push("/(app)/book")}
@@ -120,13 +121,12 @@ export default function HomeScreen() {
             <Ionicons name="location" size={26} color={theme.onPrimary} />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.bookTitle}>Book a Ride</Text>
-            <Text style={styles.bookSub}>Enter your destination and go</Text>
+            <Text style={styles.bookTitle}>{t("home.bookRide")}</Text>
+            <Text style={styles.bookSub}>{t("home.bookRideSub")}</Text>
           </View>
           <Ionicons name="arrow-forward" size={22} color={theme.onPrimary} />
         </TouchableOpacity>
 
-        {/* Active trip banner */}
         {activeTrip && (
           <TouchableOpacity
             style={styles.activeBanner}
@@ -136,7 +136,9 @@ export default function HomeScreen() {
             <View style={styles.activeDot} />
             <View style={{ flex: 1 }}>
               <Text style={styles.activeLabel}>
-                ACTIVE TRIP · {activeTrip.trip_status.toUpperCase()}
+                {t("home.activeTripStatus", {
+                  status: translateStatus(activeTrip.trip_status).toUpperCase(),
+                })}
               </Text>
               <Text style={styles.activeRoute}>
                 {activeTrip.pickup_location} → {activeTrip.dropoff_location}
@@ -150,15 +152,12 @@ export default function HomeScreen() {
           </TouchableOpacity>
         )}
 
-        {/* Recent trips */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Recent Trips</Text>
+          <Text style={styles.sectionTitle}>{t("home.recentTrips")}</Text>
           {recentTrips.length === 0 ? (
             <View style={styles.emptyCard}>
               <Ionicons name="car-outline" size={32} color={theme.textMuted} />
-              <Text style={styles.emptyText}>
-                No trips yet. Book your first ride!
-              </Text>
+              <Text style={styles.emptyText}>{t("home.noTripsBookFirst")}</Text>
             </View>
           ) : (
             recentTrips.map((trip, i) => (
@@ -181,7 +180,7 @@ export default function HomeScreen() {
                       },
                     ]}
                   >
-                    {trip.trip_status}
+                    {translateStatus(trip.trip_status)}
                   </Text>
                 </View>
               </View>
@@ -206,10 +205,6 @@ const styles = StyleSheet.create({
   },
   greeting: { fontSize: 26, fontWeight: "800", color: theme.text },
   subtitle: { fontSize: 14, color: theme.textMuted, marginTop: 4 },
-  logo: {
-    width: 84,
-    height: 36,
-  },
   bookCta: {
     flexDirection: "row",
     alignItems: "center",
@@ -270,7 +265,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.border,
   },
-  emptyText: { fontSize: 14, color: theme.textMuted },
+  emptyText: { fontSize: 14, color: theme.textMuted, textAlign: "center" },
   tripCard: {
     flexDirection: "row",
     alignItems: "center",
