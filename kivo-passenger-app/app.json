@@ -7,14 +7,7 @@
     "icon": "./assets/icon.png",
     "scheme": "kivopassenger",
     "userInterfaceStyle": "dark",
-    "splash": {
-      "image": "./assets/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#000000"
-    },
-    "assetBundlePatterns": [
-      "**/*"
-    ],
+    "assetBundlePatterns": ["**/*"],
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.kivorides.passenger"
@@ -23,7 +16,7 @@
       "package": "com.kivorides.passenger",
       "config": {
         "googleMaps": {
-          "apiKey": ""
+          "apiKey": "AlzaSyA0cmLYC_PM0R3JI500otjzAZMvNCUhf7k"
         }
       },
       "versionCode": 1,
@@ -40,6 +33,14 @@
       ]
     },
     "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-black.png",
+          "backgroundColor": "#000000",
+          "resizeMode": "cover"
+        }
+      ],
       [
         "expo-location",
         {

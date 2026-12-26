@@ -1,9 +1,0 @@
-node_modules
-android
-ios
-.expo
-dist
-.gradle
-*.log
-.vscode
-.git
